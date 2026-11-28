@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
@@ -37,7 +36,7 @@ const AuthPage = () => {
     if (blockedMessage) {
       toast({ title: blockedMessage, variant: "destructive" });
     }
-  }, [blockedMessage]);
+  }, [blockedMessage, toast]);
 
   const checkBlocked = async (checkEmail: string): Promise<boolean> => {
     const { data, error } = await supabase.rpc("is_email_blocked", { check_email: checkEmail });
@@ -79,7 +78,7 @@ const AuthPage = () => {
         if (error) throw error;
         navigate("/");
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({ title: "Error", description: sanitizeError(error), variant: "destructive" });
     } finally {
       setLoading(false);
@@ -89,13 +88,16 @@ const AuthPage = () => {
   const handleGoogleSignIn = async () => {
     setGoogleLoading(true);
     try {
-      const { error } = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth`,
+        },
       });
       if (error) {
-        toast({ title: "Google sign-in failed", description: String(error), variant: "destructive" });
+        throw error;
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({ title: "Google sign-in failed", description: sanitizeError(error), variant: "destructive" });
     } finally {
       setGoogleLoading(false);
