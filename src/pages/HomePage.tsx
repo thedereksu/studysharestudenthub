@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { subjects, materialTypes, exchangeTypes } from "@/lib/types";
 import type { Material, MaterialRequest } from "@/lib/types";
 import { useAuth } from "@/hooks/useAuth";
+import { CLASS_PREFERENCES_KEY, OPEN_ONBOARDING_EVENT } from "@/components/OnboardingCarousel";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -24,6 +25,8 @@ const HomePage = () => {
   const [activeSubject, setActiveSubject] = useState("All");
   const [activeType, setActiveType] = useState("All");
   const [activeExchange, setActiveExchange] = useState("All");
+  const [selectedClasses, setSelectedClasses] = useState<string[]>([]);
+  const [showOnlySelectedClasses, setShowOnlySelectedClasses] = useState(false);
   const [materials, setMaterials] = useState<Material[]>([]);
   const [requests, setRequests] = useState<MaterialRequest[]>([]);
   const [loading, setLoading] = useState(true);
@@ -32,6 +35,27 @@ const HomePage = () => {
   
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
+
+  const loadClassPreferences = useCallback(() => {
+    try {
+      const saved = localStorage.getItem(CLASS_PREFERENCES_KEY);
+      const parsed = saved ? JSON.parse(saved) : [];
+      const classes = Array.isArray(parsed)
+        ? parsed.filter((value): value is string => typeof value === "string")
+        : [];
+      setSelectedClasses(classes);
+      setShowOnlySelectedClasses(classes.length > 0);
+    } catch {
+      setSelectedClasses([]);
+      setShowOnlySelectedClasses(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadClassPreferences();
+    window.addEventListener("studyshare:class-preferences-updated", loadClassPreferences);
+    return () => window.removeEventListener("studyshare:class-preferences-updated", loadClassPreferences);
+  }, [loadClassPreferences]);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -51,7 +75,7 @@ const HomePage = () => {
 
     if (matData) {
       const now = new Date().toISOString();
-      matData.sort((a: any, b: any) => {
+      matData.sort((a, b) => {
         const aPromoted = a.is_promoted && a.promotion_expires_at && a.promotion_expires_at > now;
         const bPromoted = b.is_promoted && b.promotion_expires_at && b.promotion_expires_at > now;
         if (aPromoted && !bPromoted) return -1;
@@ -92,10 +116,11 @@ const HomePage = () => {
     const matchesSearch = !search || 
       l.title.toLowerCase().includes(search.toLowerCase()) ||
       l.subject.toLowerCase().includes(search.toLowerCase());
+    const matchesPersonalizedClasses = !showOnlySelectedClasses || selectedClasses.includes(l.subject);
     const matchesSubject = activeSubject === "All" || l.subject === activeSubject;
     const matchesType = activeType === "All" || l.type === activeType;
     const matchesExchange = activeExchange === "All" || l.exchange_type === activeExchange;
-    return matchesSearch && matchesSubject && matchesType && matchesExchange;
+    return matchesSearch && matchesPersonalizedClasses && matchesSubject && matchesType && matchesExchange;
   });
 
   const filteredRequests = requests.filter((r) =>
@@ -103,6 +128,7 @@ const HomePage = () => {
   );
 
   const activeFilterCount = 
+    (showOnlySelectedClasses ? 1 : 0) +
     (activeSubject !== "All" ? 1 : 0) + 
     (activeType !== "All" ? 1 : 0) + 
     (activeExchange !== "All" ? 1 : 0);
@@ -141,6 +167,7 @@ const HomePage = () => {
   );
 
   const resetFilters = () => {
+    setShowOnlySelectedClasses(false);
     setActiveSubject("All");
     setActiveType("All");
     setActiveExchange("All");
@@ -148,6 +175,33 @@ const HomePage = () => {
 
   const renderFilterContent = () => (
     <>
+      {selectedClasses.length > 0 && (
+        <div className="mb-6 rounded-xl border border-primary/20 bg-primary/5 p-3">
+          <div className="flex items-start justify-between gap-3 mb-3">
+            <div>
+              <span className="text-xs font-semibold uppercase tracking-wider text-primary block">Your classes</span>
+              <p className="text-xs text-muted-foreground mt-1">Show materials from the classes you selected.</p>
+            </div>
+            <button
+              onClick={() => setShowOnlySelectedClasses((current) => !current)}
+              className={`text-xs font-semibold px-2.5 py-1 rounded-full ${showOnlySelectedClasses ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"}`}
+            >
+              {showOnlySelectedClasses ? "On" : "Off"}
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {selectedClasses.map((subject) => (
+              <span key={subject} className="text-[10px] px-2 py-1 rounded-full bg-background text-foreground border border-border">{subject}</span>
+            ))}
+          </div>
+          <button
+            onClick={() => window.dispatchEvent(new Event(OPEN_ONBOARDING_EVENT))}
+            className="mt-3 text-xs text-primary font-medium hover:underline"
+          >
+            Edit class preferences
+          </button>
+        </div>
+      )}
       <FilterSection 
         label="Subject" 
         options={subjects} 
@@ -272,6 +326,12 @@ const HomePage = () => {
             {activeFilterCount > 0 && (
               <div className="flex flex-wrap gap-2 mb-4 items-center">
                 <span className="text-[10px] font-bold uppercase text-muted-foreground mr-1">Active:</span>
+                {showOnlySelectedClasses && (
+                  <span className="bg-primary/10 text-primary text-[10px] px-2 py-0.5 rounded-full flex items-center gap-1">
+                    My classes
+                    <X className="w-2.5 h-2.5 cursor-pointer" onClick={() => setShowOnlySelectedClasses(false)} />
+                  </span>
+                )}
                 {activeSubject !== "All" && (
                   <span className="bg-primary/10 text-primary text-[10px] px-2 py-0.5 rounded-full flex items-center gap-1">
                     {activeSubject}
