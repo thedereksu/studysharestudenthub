@@ -220,7 +220,7 @@ const ProfilePage = () => {
                             setBadgeReason("");
                             fetchData();
                           }
-                        } catch (e: unknown) {
+                        } catch (e: any) {
                           toast({ title: "Application failed", description: sanitizeError(e), variant: "destructive" });
                         } finally {
                           setApplyingBadge(false);
@@ -249,7 +249,7 @@ const ProfilePage = () => {
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className="text-sm font-semibold text-foreground">Study preferences</h2>
-            <p className="text-xs text-muted-foreground mt-1">Update your classes, goals, material interests, and community preferences.</p>
+            <p className="text-xs text-muted-foreground mt-1">Revisit your class and feed preferences whenever you need to.</p>
           </div>
           <Button variant="outline" size="sm" onClick={() => window.dispatchEvent(new Event(OPEN_ONBOARDING_EVENT))}>Update</Button>
         </div>
@@ -292,7 +292,7 @@ const ProfilePage = () => {
                           toast({ title: "Request cancelled. Credits refunded." });
                           fetchData();
                         }
-                      } catch (e: unknown) {
+                      } catch (e: any) {
                         toast({ title: "Failed to cancel", description: sanitizeError(e), variant: "destructive" });
                       }
                     }}
