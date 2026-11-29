@@ -12,6 +12,7 @@ import ContributorBadge from "@/components/ContributorBadge";
 import NotificationPreferences from "@/components/NotificationPreferences";
 import EmptyState from "@/components/EmptyState";
 import { Badge } from "@/components/ui/badge";
+import { OPEN_ONBOARDING_EVENT } from "@/components/OnboardingCarousel";
 import type { Material, Profile, MaterialRequest } from "@/lib/types";
 
 const ProfilePage = () => {
@@ -219,7 +220,7 @@ const ProfilePage = () => {
                             setBadgeReason("");
                             fetchData();
                           }
-                        } catch (e: any) {
+                        } catch (e: unknown) {
                           toast({ title: "Application failed", description: sanitizeError(e), variant: "destructive" });
                         } finally {
                           setApplyingBadge(false);
@@ -242,6 +243,16 @@ const ProfilePage = () => {
             )}
           </>
         )}
+      </div>
+
+      <div className="bg-card border border-border rounded-lg p-4 mb-6">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2 className="text-sm font-semibold text-foreground">Study preferences</h2>
+            <p className="text-xs text-muted-foreground mt-1">Update your classes, goals, material interests, and community preferences.</p>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => window.dispatchEvent(new Event(OPEN_ONBOARDING_EVENT))}>Update</Button>
+        </div>
       </div>
 
       {/* My Requests */}
@@ -281,7 +292,7 @@ const ProfilePage = () => {
                           toast({ title: "Request cancelled. Credits refunded." });
                           fetchData();
                         }
-                      } catch (e: any) {
+                      } catch (e: unknown) {
                         toast({ title: "Failed to cancel", description: sanitizeError(e), variant: "destructive" });
                       }
                     }}

@@ -396,12 +396,19 @@ const HomePage = () => {
                 <div className="col-span-2 text-center py-12 text-muted-foreground text-sm">Loading...</div>
               ) : filtered.length === 0 && (activeSubject !== "All" || filteredRequests.length === 0) ? (
                 <div className="col-span-2">
-                  <EmptyState
-                    icon={Upload}
-                    title="No matching materials found"
-                    description="Try adjusting your filters or search terms to find study materials."
-                    iconColor="text-primary/30"
-                  />
+                  {showOnlySelectedClasses && selectedClasses.length > 0 && !search && activeSubject === "All" ? (
+                    <div className="rounded-xl border border-primary/20 bg-primary/5 p-6 text-center">
+                      <Upload className="w-8 h-8 mx-auto mb-3 text-primary/50" />
+                      <h3 className="font-semibold text-foreground">Your classes are still growing</h3>
+                      <p className="text-sm text-muted-foreground mt-1 mb-4">No materials match your selected classes yet. Explore the full community or invite a classmate to share the first resource.</p>
+                      <div className="flex flex-wrap justify-center gap-2">
+                        <Button size="sm" onClick={() => setShowOnlySelectedClasses(false)}>Explore all materials</Button>
+                        <Button size="sm" variant="outline" onClick={() => window.dispatchEvent(new Event(OPEN_ONBOARDING_EVENT))}>Edit preferences</Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <EmptyState icon={Upload} title="No matching materials found" description="Try adjusting your filters or search terms to find study materials." iconColor="text-primary/30" />
+                  )}
                 </div>
               ) : (
                 filtered.map((material) => (
